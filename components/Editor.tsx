@@ -17,6 +17,9 @@ import ExportDialog from "./ExportDialog";
 import { Download, Redo2, Undo2 } from "lucide-react";
 import LogoLoader from "./LogoLoader";
 import SettingsMenu from "./SettingsMenu";
+import BackupsMenu from "./BackupsMenu";
+import { createPeriodicBackupIfChanged } from "@/lib/backupManager";
+import { PERIODIC_BACKUP_INTERVAL_MS } from "@/lib/backups";
 import { ModelOption, ModelOptionSeparator } from "./ModelSelector";
 import ModelSelector from "./ModelSelector";
 import ImportTranscriptOption from "./ImportTranscriptOption";
@@ -205,6 +208,17 @@ export default function Editor() {
     return () => document.removeEventListener("keydown", handler, true);
   }, []);
 
+  // Periodic edit-state backups. The manager skips unchanged state and
+  // enforces the interval even if this effect remounts.
+  useEffect(() => {
+    const tick = () => {
+      const s = useEditorStore.getState();
+      if (s.status === "ready") void createPeriodicBackupIfChanged(s);
+    };
+    const timer = window.setInterval(tick, PERIODIC_BACKUP_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
   // Flush pending autosave when the tab hides or unloads.
   useEffect(() => {
     const flush = () => {
@@ -266,6 +280,7 @@ export default function Editor() {
               Export
             </button>
             <div className="mx-1 h-5 w-px bg-zinc-200 dark:bg-zinc-700" />
+            <BackupsMenu />
             <SettingsMenu />
           </TopBar>
           <EditorWorkspace />

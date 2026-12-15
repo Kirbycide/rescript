@@ -17,6 +17,21 @@ audio file and it is transcribed locally with per-word timestamps and speaker
 labels. Delete words in the transcript and the corresponding clip is cut from
 the media. Export the final cut — without your file ever leaving your device.
 
+## Unstable MIT fork
+
+[Muse] This branch starts from Rescript v1.0.9, the last MIT-licensed
+release. The `mit-v1.0.9` branch is kept unmodified as the reference copy.
+Changes on `unstable` are developed independently from that MIT code and from
+the editor workflow needs of this fork; code from later PolyForm Noncommercial
+releases is not copied into this branch.
+
+The first unstable change adds versioned edit-state backups. The editor saves
+a backup before the first change in a session, periodically while editing,
+before selected risky operations, and before restoring another backup.
+Backups contain transcript and edit state only, not another copy of the media.
+They can be restored from the history button in the editor top bar or exported
+and imported as JSON.
+
 ## Download
 
 <div align="center">

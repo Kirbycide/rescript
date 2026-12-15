@@ -34,6 +34,11 @@ import {
   fileFromProject,
   getProject,
 } from "./projects";
+import {
+  createBackupForState,
+  ensureSessionStartBackup,
+} from "./backupManager";
+import type { BackupReason, ProjectBackup } from "./backups";
 
 interface PendingTranscript {
   name: string;
@@ -124,6 +129,13 @@ interface EditorState {
    */
   importWords: (words: Word[]) => void;
   deleteWords: (ids: number[]) => void;
+  /** Write an edit-state backup of the current project. */
+  createBackup: (
+    reason?: BackupReason,
+    label?: string
+  ) => Promise<ProjectBackup | null>;
+  /** Restore edit state from a backup, keeping the current media loaded. */
+  restoreBackup: (backup: ProjectBackup) => void;
   restoreWords: (ids: number[]) => void;
   /** Replace the selected (contiguous) words with corrected text. */
   correctWords: (ids: number[], text: string) => void;
@@ -211,6 +223,7 @@ function pushEdit(
   >
 ) {
   const s = get();
+  ensureSessionStartBackup(s);
   if (s.gestureActive) {
     // Coalesce into the snapshot already pushed by beginGesture.
     set({ future: [], ...next });
@@ -339,6 +352,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   removeProject: async (id) => {
+    if (get().projectId === id) {
+      await createBackupForState(
+        get(),
+        "pre-risky-operation",
+        "Before deleting saved project"
+      );
+    }
     await deleteProject(id);
     if (get().projectId === id) {
       get().reset();
@@ -367,6 +387,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setPartialText: (partialText) => set({ partialText }),
   setError: (message) => set({ status: "error", error: message }),
   setWords: (words) => {
+    ensureSessionStartBackup(get());
     set({
       words,
       manualCuts: [],
@@ -388,6 +409,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     ) {
       return;
     }
+    ensureSessionStartBackup(get());
+    void createBackupForState(
+      get(),
+      "pre-risky-operation",
+      "Before replacing transcript"
+    );
     // Stop Whisper if it was still running.
     void import("@/hooks/useTranscriber").then((m) => m.cancelTranscription());
     set({
@@ -410,6 +437,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   deleteWords: (ids) => {
     if (ids.length === 0) return;
+    if (ids.length >= 10) {
+      void createBackupForState(
+        get(),
+        "pre-risky-operation",
+        `Before deleting ${ids.length} words`
+      );
+    }
     const { words } = get();
     const idSet = new Set(ids);
     pushEdit(get, set, {
@@ -417,6 +451,32 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         idSet.has(w.id) && !w.deleted ? { ...w, deleted: true } : w
       ),
     });
+  },
+  createBackup: async (reason = "manual", label) => {
+    return createBackupForState(get(), reason, label);
+  },
+  restoreBackup: (backup) => {
+    const s = get();
+    ensureSessionStartBackup(s);
+    const words = backup.words.map((w) => ({ ...w }));
+    const manualCuts = backup.manualCuts.map((c) => ({ ...c }));
+    const sceneBoundaries = backup.sceneBoundaries.map((b) => ({ ...b }));
+    set({
+      words,
+      manualCuts,
+      sceneBoundaries,
+      showDeleted: backup.showDeleted,
+      model: backup.model,
+      past: [...s.past, snapshotOf(s)],
+      future: [],
+      selectedClipIndex: null,
+      selectedWordIds: [],
+      nextManualCutId: maxId(manualCuts, 1),
+      nextBoundaryId: maxId(sceneBoundaries, 1),
+      status: "ready",
+      error: null,
+    });
+    bumpAutosave();
   },
   restoreWords: (ids) => {
     if (ids.length === 0) return;
@@ -594,6 +654,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   undo: () => {
+    ensureSessionStartBackup(get());
     const { past, future, words, manualCuts, sceneBoundaries } =
       get();
     if (past.length === 0) return;
@@ -614,6 +675,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     bumpAutosave();
   },
   redo: () => {
+    ensureSessionStartBackup(get());
     const { past, future, words, manualCuts, sceneBoundaries } =
       get();
     if (future.length === 0) return;
@@ -631,6 +693,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     bumpAutosave();
   },
   toggleShowDeleted: () => {
+    ensureSessionStartBackup(get());
     set((s) => ({ showDeleted: !s.showDeleted }));
     bumpAutosave();
   },

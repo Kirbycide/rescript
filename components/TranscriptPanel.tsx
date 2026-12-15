@@ -116,6 +116,7 @@ export default function TranscriptPanel() {
   const showDeleted = useEditorStore((s) => s.showDeleted);
   const toggleShowDeleted = useEditorStore((s) => s.toggleShowDeleted);
   const deleteWords = useEditorStore((s) => s.deleteWords);
+  const createBackup = useEditorStore((s) => s.createBackup);
   const restoreWords = useEditorStore((s) => s.restoreWords);
   const correctWords = useEditorStore((s) => s.correctWords);
   const importWords = useEditorStore((s) => s.importWords);
@@ -176,8 +177,12 @@ export default function TranscriptPanel() {
   const fillerIds = useMemo(() => findFillerWordIds(words), [words]);
 
   const removeFillers = useCallback(() => {
+    void createBackup(
+      "pre-risky-operation",
+      `Before removing ${fillerIds.length} filler words`
+    );
     deleteWords(fillerIds);
-  }, [deleteWords, fillerIds]);
+  }, [createBackup, deleteWords, fillerIds]);
 
   const handleImportTranscript = useCallback(
     async (files: FileList | null) => {
