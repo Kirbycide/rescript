@@ -24,6 +24,7 @@ import {
 } from "./edits";
 import {
   isModelChoice,
+  isSidecarModel,
   isWhisperModel,
   loadModelPreference,
   saveModelPreference,
@@ -301,7 +302,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       mediaKind: kind,
       projectId: null,
       skipTranscription: Boolean(imported),
-      model: imported ? "import" : isWhisperModel(current) ? current : "base",
+      model: imported
+        ? "import"
+        : isWhisperModel(current) || isSidecarModel(current)
+          ? current
+          : "base",
       pendingTranscript: null,
       status: "preparing",
       progress: {
@@ -387,7 +392,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   setModel: (model) => {
-    if (isWhisperModel(model)) {
+    if (isWhisperModel(model) || isSidecarModel(model)) {
       saveModelPreference(model);
       set({ model, pendingTranscript: null });
     } else {

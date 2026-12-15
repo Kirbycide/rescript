@@ -1,0 +1,2 @@
+# [Muse] Python dependencies for Rescript's optional desktop transcription sidecar.
+faster-whisper>=1.0,<2

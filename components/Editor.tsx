@@ -24,6 +24,7 @@ import { PERIODIC_BACKUP_INTERVAL_MS } from "@/lib/backups";
 import { ModelOption, ModelOptionSeparator } from "./ModelSelector";
 import ModelSelector from "./ModelSelector";
 import ImportTranscriptOption from "./ImportTranscriptOption";
+import SidecarOption from "./SidecarOption";
 
 /** How long the desktop mode-change overlay stays up. Matches the macOS
  *  `setBounds(..., animate)` duration plus a small buffer so the layout
@@ -244,6 +245,7 @@ export default function Editor() {
             <ModelSelector groupLabel="Transcript source">
               <ModelOption id="base" />
               <ModelOption id="small" />
+              <SidecarOption />
               <ModelOptionSeparator />
               <ImportTranscriptOption />
             </ModelSelector>

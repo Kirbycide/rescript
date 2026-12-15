@@ -1,6 +1,8 @@
 /** Transcription source choices offered on the upload screen. */
 export type WhisperModel = "base" | "small";
-export type ModelChoice = WhisperModel | "import";
+/** [Muse] Desktop-only faster-whisper sidecar source. */
+export type SidecarModel = "faster-whisper";
+export type ModelChoice = WhisperModel | SidecarModel | "import";
 
 type DType = "fp32" | "fp16" | "q8" | "int8" | "uint8" | "q4" | "q4f16" | "bnb4";
 
@@ -64,28 +66,34 @@ export function isWhisperModel(value: unknown): value is WhisperModel {
   return value === "base" || value === "small";
 }
 
+export function isSidecarModel(value: unknown): value is SidecarModel {
+  return value === "faster-whisper";
+}
+
 export function isModelChoice(value: unknown): value is ModelChoice {
-  return isWhisperModel(value) || value === "import";
+  return isWhisperModel(value) || isSidecarModel(value) || value === "import";
 }
 
 const MODEL_STORAGE_KEY = "rescript.model";
 
 /** Read the last-selected Whisper model from localStorage (defaults to base). */
-export function loadModelPreference(): WhisperModel {
+export function loadModelPreference(): WhisperModel | SidecarModel {
   if (typeof window === "undefined") return "base";
   try {
     const raw = window.localStorage.getItem(MODEL_STORAGE_KEY);
     // Ignore a stale "import" preference — that choice is session-only until a
-    // transcript file is picked again.
+    // transcript file is picked again.  The sidecar preference only applies
+    // when the Electron bridge is present.
     if (isWhisperModel(raw)) return raw;
+    if (isSidecarModel(raw) && window.rescriptDesktop) return raw;
   } catch {
     // private mode / disabled storage
   }
   return "base";
 }
 
-/** Persist the selected Whisper model for the next visit. */
-export function saveModelPreference(model: WhisperModel) {
+/** Persist the selected transcription source for the next visit. */
+export function saveModelPreference(model: WhisperModel | SidecarModel) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(MODEL_STORAGE_KEY, model);

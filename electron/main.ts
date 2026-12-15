@@ -3,6 +3,7 @@ import { join, normalize, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { existsSync, statSync } from "node:fs";
 import { initAutoUpdater } from "./updater";
+import { registerSidecarIpc, shutdownSidecar } from "./sidecar";
 
 const isDev = !app.isPackaged;
 const DEV_SERVER_URL = process.env.ELECTRON_START_URL ?? "http://localhost:3000";
@@ -238,6 +239,7 @@ if (!gotLock) {
     "window:is-full-screen",
     (event) => BrowserWindow.fromWebContents(event.sender)?.isFullScreen() ?? false
   );
+  registerSidecarIpc();
 
   app.whenReady().then(() => {
     if (!isDev) registerAppProtocol();
@@ -247,6 +249,10 @@ if (!gotLock) {
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+  });
+
+  app.on("before-quit", () => {
+    shutdownSidecar();
   });
 
   app.on("window-all-closed", () => {

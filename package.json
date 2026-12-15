@@ -20,6 +20,7 @@
     "postinstall": "node scripts/copy-assets.mjs",
     "build:electron": "node scripts/build-electron.mjs",
     "typecheck:electron": "tsc -p electron/tsconfig.json --noEmit",
+    "test:sidecar": "tsx tests/sidecar-test.ts",
     "electron:dev": "npm run build:electron && concurrently -k -n next,electron -c cyan,magenta \"next dev\" \"node scripts/electron-dev.mjs\"",
     "export:desktop": "cross-env STATIC_EXPORT=1 NEXT_PUBLIC_ELECTRON=1 next build",
     "dist": "npm run export:desktop && npm run build:electron && electron-builder --config.npmRebuild=false",
@@ -84,6 +85,17 @@
       "package.json",
       "!electron-dist/**/*.map",
       "!**/node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": "sidecar",
+        "to": "sidecar",
+        "filter": [
+          "faster_whisper_sidecar.py",
+          "requirements.txt",
+          "README.md"
+        ]
+      }
     ],
     "asar": true,
     "mac": {

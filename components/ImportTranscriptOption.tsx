@@ -8,7 +8,12 @@ import {
   TRANSCRIPT_FILE_ERROR,
   TRANSCRIPT_ACCEPT,
 } from "@/lib/parseTranscript";
-import { isWhisperModel } from "@/lib/models";
+import {
+  isSidecarModel,
+  isWhisperModel,
+  type SidecarModel,
+  type WhisperModel,
+} from "@/lib/models";
 import { useEditorStore } from "@/lib/store";
 import {
   ModelOption,
@@ -40,7 +45,7 @@ export default function ImportTranscriptOption() {
     ModelOptionContextValue,
     "keepMenuOpen" | "closeMenu" | "select"
   > | null>(null);
-  const previousModelRef = useRef<"base" | "small">("base");
+  const previousModelRef = useRef<WhisperModel | SidecarModel>("base");
   const pickGenRef = useRef(0);
 
   /** Reset import-pick state only — never touch the dropdown open state. */
@@ -57,7 +62,12 @@ export default function ImportTranscriptOption() {
   // so a late onChange/parse cannot flip model back to import.
   useEffect(() => {
     return useEditorStore.subscribe((state, prev) => {
-      if (!isWhisperModel(state.model) || state.model === prev.model) return;
+      if (
+        (!isWhisperModel(state.model) && !isSidecarModel(state.model)) ||
+        state.model === prev.model
+      ) {
+        return;
+      }
       pickGenRef.current += 1;
       queueMicrotask(() => {
         setPicking(false);
@@ -171,7 +181,7 @@ export default function ImportTranscriptOption() {
         onSelect={(ctx) => {
           menuRef.current = ctx;
           const current = useEditorStore.getState().model;
-          if (isWhisperModel(current)) {
+          if (isWhisperModel(current) || isSidecarModel(current)) {
             previousModelRef.current = current;
           }
           // Do not set model to "import" until a file is chosen. Close the menu

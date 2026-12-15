@@ -40,6 +40,13 @@ the timeline and can be toggled individually before applying them as one
 undoable edit. Transcript gaps containing loud non-speech audio are protected
 by the waveform check, and short kept words are never merged across.
 
+[Muse] The desktop app also has an optional faster-whisper sidecar transcript
+source. Electron launches a separate Python process, sends it a temporary WAV
+made from Rescript's extracted audio, and streams progress, partial text, and
+word timestamps back into the editor. Python and faster-whisper are not
+bundled yet; see [sidecar/README.md](./sidecar/README.md) for setup and
+configuration.
+
 ## Download
 
 <div align="center">

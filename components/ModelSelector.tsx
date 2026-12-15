@@ -14,11 +14,17 @@ import {
 import {
   AudioLines,
   ChevronDown,
+  Cpu,
   FileText,
   Loader2,
   type LucideIcon,
 } from "lucide-react";
-import { MODELS, isWhisperModel, type ModelChoice } from "@/lib/models";
+import {
+  MODELS,
+  isSidecarModel,
+  isWhisperModel,
+  type ModelChoice,
+} from "@/lib/models";
 import { hydrateModelPreference, useEditorStore } from "@/lib/store";
 
 export type ModelOptionContextValue = {
@@ -185,14 +191,17 @@ export default function ModelSelector({
   // Prefer the option's registered trigger. Fall back carefully so an unmounted
   // custom option (e.g. import) never shows the raw id + default wave icon.
   const TriggerIcon =
-    activeTrigger?.icon ?? (model === "import" ? FileText : AudioLines);
+    activeTrigger?.icon ??
+    (model === "import" ? FileText : isSidecarModel(model) ? Cpu : AudioLines);
   const triggerLabel =
     activeTrigger?.label ??
     (isWhisperModel(model)
       ? MODELS[model].label
-      : model === "import"
-        ? "Import transcript"
-        : String(model));
+      : isSidecarModel(model)
+        ? "faster-whisper sidecar"
+        : model === "import"
+          ? "Import transcript"
+          : String(model));
 
   // Always mount options (hidden when closed) so custom triggers stay registered.
   const options = children ?? (
