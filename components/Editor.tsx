@@ -18,6 +18,7 @@ import { Download, Redo2, Undo2 } from "lucide-react";
 import LogoLoader from "./LogoLoader";
 import SettingsMenu from "./SettingsMenu";
 import BackupsMenu from "./BackupsMenu";
+import SilenceRemovalPanel from "./SilenceRemovalPanel";
 import { createPeriodicBackupIfChanged } from "@/lib/backupManager";
 import { PERIODIC_BACKUP_INTERVAL_MS } from "@/lib/backups";
 import { ModelOption, ModelOptionSeparator } from "./ModelSelector";
@@ -287,6 +288,7 @@ export default function Editor() {
           <Timeline />
         </>
       )}
+      <SilenceRemovalPanel />
       {modeTransitioning && (
         <div
           className="absolute inset-0 z-50 flex items-center justify-center bg-zinc-50 dark:bg-zinc-950"

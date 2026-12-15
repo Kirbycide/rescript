@@ -32,6 +32,14 @@ Backups contain transcript and edit state only, not another copy of the media.
 They can be restored from the history button in the editor top bar or exported
 and imported as JSON.
 
+The unstable branch also adds range-limited silence removal. Choose selected
+words, a selected clip, the whole file, an inverted range, or Shift-drag on
+the timeline. Minimum silence, pause left behind, and waveform strictness are
+controlled with sliders paired with number boxes. Candidates are previewed on
+the timeline and can be toggled individually before applying them as one
+undoable edit. Transcript gaps containing loud non-speech audio are protected
+by the waveform check, and short kept words are never merged across.
+
 ## Download
 
 <div align="center">

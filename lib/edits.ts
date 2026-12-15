@@ -38,8 +38,16 @@ export function getWordCutRanges(words: Word[], duration: number): TimeRange[] {
   return mergeCutRanges(ranges, duration);
 }
 
-/** Merge overlapping / near-adjacent ranges and clamp to [0, duration]. */
-export function mergeCutRanges(ranges: TimeRange[], duration: number): TimeRange[] {
+/**
+ * Merge overlapping / near-adjacent ranges and clamp to [0, duration].
+ * Near-adjacent ranges are not merged across a protected range: that gap may
+ * contain a short kept word such as "a", "I", or "no".
+ */
+export function mergeCutRanges(
+  ranges: TimeRange[],
+  duration: number,
+  protectedRanges: TimeRange[] = []
+): TimeRange[] {
   if (ranges.length === 0) return [];
   const sorted = [...ranges]
     .map((r) => ({
@@ -52,7 +60,10 @@ export function mergeCutRanges(ranges: TimeRange[], duration: number): TimeRange
   const merged: TimeRange[] = [];
   for (const r of sorted) {
     const last = merged[merged.length - 1];
-    if (last && r.start - last.end < MERGE_GAP) {
+    const gapProtected =
+      last !== undefined &&
+      protectedRanges.some((p) => p.end > last.end && p.start < r.start);
+    if (last && r.start - last.end < MERGE_GAP && !gapProtected) {
       last.end = Math.max(last.end, r.end);
     } else {
       merged.push({ ...r });
@@ -72,7 +83,14 @@ export function getCutRanges(
 ): TimeRange[] {
   const fromWords = getWordCutRanges(words, duration);
   const fromManual = manualCuts.map((c) => ({ start: c.start, end: c.end }));
-  return mergeCutRanges([...fromWords, ...fromManual], duration);
+  const protectedWords = words
+    .filter((w) => !w.deleted)
+    .map((w) => ({ start: w.start, end: w.end }));
+  return mergeCutRanges(
+    [...fromWords, ...fromManual],
+    duration,
+    protectedWords
+  );
 }
 
 /** Invert cut ranges into the ranges of the original media that remain. */

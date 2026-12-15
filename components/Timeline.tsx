@@ -55,6 +55,7 @@ const SPLIT_HOVER_PX = 10;
 
 type DragKind =
   | { type: "seek" }
+  | { type: "silence-range"; start: number }
   | { type: "word"; wordId: number; edge: "start" | "end"; origStart: number; origEnd: number }
   /**
    * `time` tracks where the dragged edge currently sits (mutated as the drag
@@ -72,6 +73,9 @@ export default function Timeline() {
   const playing = useEditorStore((s) => s.playing);
   const selectedClipIndex = useEditorStore((s) => s.selectedClipIndex);
   const selectedWordIds = useEditorStore((s) => s.selectedWordIds);
+  const silenceRanges = useEditorStore((s) => s.silenceRanges);
+  const silencePreview = useEditorStore((s) => s.silencePreview);
+  const silencePanelOpen = useEditorStore((s) => s.silencePanelOpen);
   const status = useEditorStore((s) => s.status);
 
   const cuts = useCutRanges();
@@ -374,6 +378,15 @@ export default function Timeline() {
         seekTo(t);
         return;
       }
+      if (drag.type === "silence-range") {
+        store.setSilenceRanges([
+          {
+            start: Math.min(drag.start, t),
+            end: Math.max(drag.start, t),
+          },
+        ]);
+        return;
+      }
       if (drag.type === "word") {
         if (drag.edge === "start") {
           store.adjustWordBounds(drag.wordId, t, drag.origEnd);
@@ -413,8 +426,16 @@ export default function Timeline() {
       if (target.closest("[data-tl-interactive]")) return;
 
       const t = timeFromClientX(e.clientX);
-      const clip = clips.find((c) => t >= c.start && t < c.end);
       const store = useEditorStore.getState();
+      if (e.shiftKey) {
+        store.setSilenceRanges([{ start: t, end: t }]);
+        store.setSilencePanelOpen(true);
+        dragRef.current = { type: "silence-range", start: t };
+        setDragging(true);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+      const clip = clips.find((c) => t >= c.start && t < c.end);
       store.setSelectedClipIndex(clip?.index ?? null);
       store.setSelectedWords([]);
       dragRef.current = { type: "seek" };
@@ -631,6 +652,32 @@ export default function Timeline() {
           style={{ cursor: dragging ? "col-resize" : "default" }}
         >
           <div className="relative h-full" style={{ width: totalWidth }}>
+            {silencePanelOpen &&
+              silenceRanges.map((range, i) => (
+                <div
+                  key={`silence-range-${i}`}
+                  className="pointer-events-none absolute z-[2] border-x-2 border-amber-400 bg-amber-300/15"
+                  style={{
+                    left: range.start * pps,
+                    width: Math.max(2, (range.end - range.start) * pps),
+                    top: RULER_H + WORDBAR_H,
+                    bottom: 0,
+                  }}
+                />
+              ))}
+            {silencePanelOpen &&
+              silencePreview.map((candidate) => (
+                <div
+                  key={candidate.id}
+                  className="pointer-events-none absolute z-[5] bg-amber-400/45 ring-1 ring-amber-500/70"
+                  style={{
+                    left: candidate.start * pps,
+                    width: Math.max(2, (candidate.end - candidate.start) * pps),
+                    top: RULER_H + WORDBAR_H,
+                    bottom: 0,
+                  }}
+                />
+              ))}
             {/* Split markers between touching clips — hover to reveal "join" */}
             {splits.map((b) => {
               const hovered = hoveredSplitId === b.id;

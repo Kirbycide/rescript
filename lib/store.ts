@@ -7,6 +7,7 @@ import type {
   ManualCut,
   ProgressInfo,
   SceneBoundary,
+  TimeRange,
   Word,
 } from "./types";
 import {
@@ -39,6 +40,7 @@ import {
   ensureSessionStartBackup,
 } from "./backupManager";
 import type { BackupReason, ProjectBackup } from "./backups";
+import type { SilenceCandidate } from "./silence";
 
 interface PendingTranscript {
   name: string;
@@ -90,6 +92,11 @@ interface EditorState {
    * views highlight the same selection and the same shortcuts apply.
    */
   selectedWordIds: number[];
+  /** Ranges silence removal is allowed to touch. Empty means not chosen yet. */
+  silenceRanges: TimeRange[];
+  /** Preview candidates shown on the timeline before applying. */
+  silencePreview: SilenceCandidate[];
+  silencePanelOpen: boolean;
   nextManualCutId: number;
   nextBoundaryId: number;
   /**
@@ -155,6 +162,11 @@ interface EditorState {
   trimEdge: (edge: "in" | "out", from: number, to: number) => void;
   setSelectedClipIndex: (index: number | null) => void;
   setSelectedWords: (ids: number[]) => void;
+  setSilenceRanges: (ranges: TimeRange[]) => void;
+  setSilencePreview: (candidates: SilenceCandidate[]) => void;
+  setSilencePanelOpen: (open: boolean) => void;
+  /** Apply previewed silence cuts as one undoable edit. */
+  applySilenceCuts: (candidates: SilenceCandidate[]) => void;
   /** Start a drag gesture so subsequent edits share one undo entry. */
   beginGesture: () => void;
   /** End the current drag gesture. */
@@ -261,6 +273,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   future: [],
   selectedClipIndex: null,
   selectedWordIds: [],
+  silenceRanges: [],
+  silencePreview: [],
+  silencePanelOpen: false,
   nextManualCutId: 1,
   nextBoundaryId: 1,
   gestureActive: false,
@@ -300,6 +315,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       future: [],
       selectedClipIndex: null,
       selectedWordIds: [],
+      silenceRanges: [],
+      silencePreview: [],
+      silencePanelOpen: false,
       nextManualCutId: 1,
       nextBoundaryId: 1,
       gestureActive: false,
@@ -339,6 +357,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       future: [],
       selectedClipIndex: null,
       selectedWordIds: [],
+      silenceRanges: [],
+      silencePreview: [],
+      silencePanelOpen: false,
       nextManualCutId: maxId(manualCuts, 1),
       nextBoundaryId: maxId(sceneBoundaries, 1),
       partialText: "",
@@ -471,6 +492,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       future: [],
       selectedClipIndex: null,
       selectedWordIds: [],
+      silenceRanges: [],
+      silencePreview: [],
+      silencePanelOpen: false,
       nextManualCutId: maxId(manualCuts, 1),
       nextBoundaryId: maxId(sceneBoundaries, 1),
       status: "ready",
@@ -630,6 +654,40 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setSelectedClipIndex: (selectedClipIndex) => set({ selectedClipIndex }),
 
   setSelectedWords: (selectedWordIds) => set({ selectedWordIds }),
+  setSilenceRanges: (silenceRanges) => set({ silenceRanges }),
+  setSilencePreview: (silencePreview) => set({ silencePreview }),
+  setSilencePanelOpen: (silencePanelOpen) =>
+    set(
+      silencePanelOpen
+        ? { silencePanelOpen }
+        : { silencePanelOpen, silencePreview: [] }
+    ),
+  applySilenceCuts: (candidates) => {
+    const s = get();
+    const valid = candidates.filter(
+      (c) => c.end - c.start >= 0.05 && c.start >= 0 && c.end <= s.duration
+    );
+    if (valid.length === 0) return;
+    void createBackupForState(
+      s,
+      "pre-risky-operation",
+      `Before removing ${valid.length} silences`
+    );
+    let nextManualCutId = s.nextManualCutId;
+    const additions = valid.map((c) => ({
+      id: nextManualCutId++,
+      start: c.start,
+      end: c.end,
+    }));
+    pushEdit(get, set, {
+      manualCuts: [...s.manualCuts, ...additions].sort(
+        (a, b) => a.start - b.start
+      ),
+      nextManualCutId,
+      selectedClipIndex: null,
+    });
+    set({ silencePreview: [], silencePanelOpen: false });
+  },
 
   beginGesture: () => {
     const s = get();
@@ -748,6 +806,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       future: [],
       selectedClipIndex: null,
       selectedWordIds: [],
+      silenceRanges: [],
+      silencePreview: [],
+      silencePanelOpen: false,
       nextManualCutId: 1,
       nextBoundaryId: 1,
       gestureActive: false,

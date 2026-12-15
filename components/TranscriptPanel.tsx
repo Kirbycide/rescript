@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Scissors,
   VolumeOff,
+  VolumeX,
   WandSparkles,
   X,
 } from "lucide-react";
@@ -117,6 +118,9 @@ export default function TranscriptPanel() {
   const toggleShowDeleted = useEditorStore((s) => s.toggleShowDeleted);
   const deleteWords = useEditorStore((s) => s.deleteWords);
   const createBackup = useEditorStore((s) => s.createBackup);
+  const setSilencePanelOpen = useEditorStore((s) => s.setSilencePanelOpen);
+  const setSilenceRanges = useEditorStore((s) => s.setSilenceRanges);
+  const durationForSilence = useEditorStore((s) => s.duration);
   const restoreWords = useEditorStore((s) => s.restoreWords);
   const correctWords = useEditorStore((s) => s.correctWords);
   const importWords = useEditorStore((s) => s.importWords);
@@ -303,6 +307,31 @@ export default function TranscriptPanel() {
             <span className="rounded-md bg-red-50 px-2 py-0.5 text-[9px] font-medium text-red-600 line-clamp-1 line-through dark:bg-red-950/40 dark:text-red-400">
               {deletedCount} word{deletedCount === 1 ? "" : "s"}
             </span>
+          )}
+          {status === "ready" && (
+            <button
+              onClick={() => {
+                const selected = words.filter((w) =>
+                  selectedWordIds.includes(w.id)
+                );
+                if (selected.length > 0) {
+                  setSilenceRanges([
+                    {
+                      start: Math.min(...selected.map((w) => w.start)),
+                      end: Math.max(...selected.map((w) => w.end)),
+                    },
+                  ]);
+                } else if (durationForSilence > 0) {
+                  setSilenceRanges([{ start: 0, end: durationForSilence }]);
+                }
+                setSilencePanelOpen(true);
+              }}
+              title="Remove waveform-quiet silences only inside a chosen range"
+              className="flex cursor-pointer h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-zinc-500 transition hover:bg-zinc-100 line-clamp-1 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            >
+              <VolumeX size={14} />
+              <span className="hidden sm:inline">Silences</span>
+            </button>
           )}
           {status === "ready" && fillerIds.length > 0 && (
             <button
