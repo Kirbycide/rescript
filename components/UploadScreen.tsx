@@ -373,7 +373,7 @@ export default function UploadScreen({
 
           {!isElectron && <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
-              { icon: Type, title: "Transcribe", text: "Whisper locally, or import SRT / VTT." },
+              { icon: Type, title: "Transcribe", text: "Whisper locally, use the faster-whisper sidecar, or import a timed transcript." },
               { icon: Scissors, title: "Edit", text: "Select words and hit delete to edit." },
               { icon: Clapperboard, title: "Export", text: "Render the final cut to MP4 or M4A." },
             ].map(({ icon: Icon, title, text }) => (

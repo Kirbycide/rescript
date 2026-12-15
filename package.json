@@ -21,6 +21,7 @@
     "build:electron": "node scripts/build-electron.mjs",
     "typecheck:electron": "tsc -p electron/tsconfig.json --noEmit",
     "test:sidecar": "tsx tests/sidecar-test.ts",
+    "test:transcript": "tsx tests/parse-transcript-test.ts",
     "electron:dev": "npm run build:electron && concurrently -k -n next,electron -c cyan,magenta \"next dev\" \"node scripts/electron-dev.mjs\"",
     "export:desktop": "cross-env STATIC_EXPORT=1 NEXT_PUBLIC_ELECTRON=1 next build",
     "dist": "npm run export:desktop && npm run build:electron && electron-builder --config.npmRebuild=false",

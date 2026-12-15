@@ -46,6 +46,8 @@ import type { SilenceCandidate } from "./silence";
 interface PendingTranscript {
   name: string;
   words: Word[];
+  /** [Muse] Detected format/timing summary, such as exact word timings. */
+  detail?: string;
 }
 
 interface EditorState {
@@ -133,7 +135,8 @@ interface EditorState {
   setWords: (words: Word[]) => void;
   /**
    * Replace the current transcript with an imported one (keeps media).
-   * Used when the user brings their own SRT/VTT/JSON instead of Whisper.
+   * Used when the user brings their own SRT/VTT/Whisper JSON instead of
+   * running a built-in or sidecar transcription.
    */
   importWords: (words: Word[]) => void;
   deleteWords: (ids: number[]) => void;

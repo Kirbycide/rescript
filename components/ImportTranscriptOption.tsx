@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Loader2 } from "lucide-react";
 import {
   isTranscriptFile,
-  parseTranscriptFile,
+  parseTranscriptFileDetailed,
   TRANSCRIPT_FILE_ERROR,
   TRANSCRIPT_ACCEPT,
+  TRANSCRIPT_FORMAT_LABEL,
 } from "@/lib/parseTranscript";
 import {
   isSidecarModel,
@@ -150,9 +151,13 @@ export default function ImportTranscriptOption() {
             setError(null);
             setModel("import"); // so the closed trigger can show progress
             try {
-              const words = await parseTranscriptFile(file);
+              const parsed = await parseTranscriptFileDetailed(file);
               if (pickGenRef.current !== gen) return;
-              setPendingTranscript({ name: file.name, words });
+              setPendingTranscript({
+                name: file.name,
+                words: parsed.words,
+                detail: parsed.detail,
+              });
               setModel("import");
               menu?.closeMenu();
             } catch (err) {
@@ -175,7 +180,7 @@ export default function ImportTranscriptOption() {
       <ModelOption
         id="import"
         label="Import transcript"
-        meta="SRT / VTT / JSON"
+        meta={TRANSCRIPT_FORMAT_LABEL}
         icon={FileText}
         autoTrigger={false}
         onSelect={(ctx) => {
@@ -256,9 +261,11 @@ function ImportStatus({
       ) : error ? (
         error
       ) : pendingTranscript ? (
-        `${pendingTranscript.name} · ${pendingTranscript.words.length} words`
+        `${pendingTranscript.name} · ${pendingTranscript.words.length} words${
+          pendingTranscript.detail ? ` · ${pendingTranscript.detail}` : ""
+        }`
       ) : picking ? (
-        "Choose an SRT, VTT, or JSON file…"
+        "Choose an SRT, VTT, Whisper JSON/JSONL, timestamped TXT, TSV/CSV, or ASS file…"
       ) : null}
     </span>
   );

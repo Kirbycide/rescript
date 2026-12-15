@@ -47,6 +47,15 @@ word timestamps back into the editor. Python and faster-whisper are not
 bundled yet; see [sidecar/README.md](./sidecar/README.md) for setup and
 configuration.
 
+[Muse] Transcript import now understands external faster-whisper and OpenAI
+Whisper JSON, including `segments[].words[]` exact word timestamps and
+segment-only JSON. It also accepts WhisperX and whisper.cpp JSON, JSON
+Lines/NDJSON, SRT, WebVTT (including inline word timestamps), timestamped TXT,
+Whisper TSV, CSV, Audacity labels, and ASS/SSA. The import row reports whether
+word timings are exact or estimated from segment spans. See
+[docs/transcript-import.md](./docs/transcript-import.md) for the supported
+shapes and a faster-whisper JSON export example.
+
 ## Download
 
 <div align="center">
@@ -61,7 +70,7 @@ builds auto-update from GitHub Releases. Prefer the browser? Use the
 
 - 🔒 **Private by design** — no server, no auth, no uploads; all media processing happens on-device
 - 📝 **Word-level editing** — select words, press ⌫, the cut follows the text
-- 📥 **Import your own transcript** — skip Whisper and edit with an SRT, VTT, or JSON caption file
+- 📥 **Import your own transcript** — skip built-in Whisper and edit with SRT, VTT, faster-whisper/Whisper JSON, timestamped TXT, TSV/CSV, or ASS
 - 🧹 **Filler removal** — one-click cut of "um", "uh", and similar fillers
 - 🗣️ **Speaker diarization** — the transcript is grouped by speaker
 - 🎬 **Timeline** — waveform, wordbar with draggable timing handles, Split,
@@ -115,8 +124,9 @@ audio track. For desktop packaging, signing, and cutting releases, see
 1. **Extract** — ffmpeg.wasm decodes the audio track to mono 16 kHz PCM.
 2. **Transcribe** — Whisper runs in a Web Worker with `return_timestamps: "word"`,
    streaming text as it goes; pyannote assigns a speaker to every word.
-   Choose **Whisper Base**, **Whisper Small**, or **Import transcript**
-   (SRT / VTT / JSON) on the homepage.
+   Choose **Whisper Base**, **Whisper Small**, the desktop
+   **faster-whisper sidecar**, or **Import transcript**
+   (SRT / VTT / Whisper JSON / timestamped TXT) on the homepage.
 3. **Edit** — deleting words produces "cut ranges" of the original media. The
    preview player skips them in real time and the timeline shows them in red.
    **Remove fillers** cuts every detected "um" / "uh" / etc. in one click.

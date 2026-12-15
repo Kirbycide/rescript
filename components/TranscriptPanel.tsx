@@ -18,7 +18,7 @@ import { useEditorStore } from "@/lib/store";
 import { findFillerWordIds } from "@/lib/fillers";
 import {
   isTranscriptFile,
-  parseTranscriptFile,
+  parseTranscriptFileDetailed,
   TRANSCRIPT_FILE_ERROR,
   TRANSCRIPT_ACCEPT,
 } from "@/lib/parseTranscript";
@@ -196,15 +196,17 @@ export default function TranscriptPanel() {
         alert(TRANSCRIPT_FILE_ERROR);
         return;
       }
-      if (
-        words.length > 0 &&
-        !confirm("Replace the current transcript with this file?")
-      ) {
-        return;
-      }
       try {
-        const imported = await parseTranscriptFile(file);
-        importWords(imported);
+        const imported = await parseTranscriptFileDetailed(file);
+        if (
+          words.length > 0 &&
+          !confirm(
+            `Replace the current transcript with this file?\n\n${file.name} · ${imported.words.length} words · ${imported.detail}`
+          )
+        ) {
+          return;
+        }
+        importWords(imported.words);
       } catch (err) {
         console.error(err);
         alert(err instanceof Error ? err.message : "Could not read that transcript.");
@@ -347,7 +349,7 @@ export default function TranscriptPanel() {
             <>
               <button
                 onClick={() => importInputRef.current?.click()}
-                title="Replace transcript from SRT, VTT, or JSON"
+                title="Replace transcript from SRT, VTT, Whisper JSON/JSONL, timestamped TXT, TSV/CSV, or ASS"
                 className="flex cursor-pointer h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
                 <FileText size={14} />
